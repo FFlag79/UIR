@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新しいタブ</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <!-- タイトル画面 (背景で3D MVが流れる) -->
+    <div id="title-screen" class="title-screen">
+      <div class="title-vignette"></div>
+      <div class="title-content">
+        <div class="title-eyebrow">PROJECT UIR</div>
+        <h1 class="title-logo">UIR</h1>
+        <p class="title-subtitle">Ugajin International Racecourse</p>
+        <div class="title-divider"></div>
+        <button id="enter-game-btn" class="btn-enter">
+          <span>START</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ヘッダー -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">UIR</span>
+        <h1>Ugajin International Racecourse</h1>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ (全画面3D + 中央オーバーレイ設定パネル) -->
+    <main class="main-layout fullscreen-race">
+      <!-- 3D ビューポート -->
+      <section class="viewport-section">
+        <div id="canvas-container">
+          <canvas id="race-canvas"></canvas>
+
+          <!-- 中央 大型設定パネル (3D背景の上・透明ガラス) -->
+          <div id="setup-overlay" class="setup-overlay hidden">
+            <div class="setup-card">
+              <div class="setup-tabs">
+                <button class="tab-btn active" data-tab="tab-members">メンバー &amp; ベット</button>
+                <button class="tab-btn" data-tab="tab-horses">馬名 &amp; 倍率設定</button>
+                <button class="tab-btn" data-tab="tab-profiles">選手紹介</button>
+              </div>
+
+              <!-- タブ1: メンバー & ベット -->
+              <div id="tab-members" class="tab-content active">
+                <div class="add-member-row">
+                  <input type="text" id="new-member-name" placeholder="メンバー名を入力..." maxlength="12" />
+                  <button id="add-member-btn" class="btn-secondary">メンバー追加</button>
+                  <button id="reset-bets-btn" class="btn-ghost">ベット全リセット</button>
+                </div>
+                <div id="member-list" class="member-list"></div>
+              </div>
+
+              <!-- タブ2: 馬名 & 倍率設定 -->
+              <div id="tab-horses" class="tab-content">
+                <div class="panel-header">
+                  <span class="toggle-label">カットイン演出</span>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="toggle-cutin" checked />
+                    <span class="toggle-switch"></span>
+                  </label>
+                </div>
+                <div class="panel-header">
+                  <span class="toggle-label">右下コンパクト表示モード</span>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="toggle-mini-cutin" />
+                    <span class="toggle-switch"></span>
+                  </label>
+                </div>
+                <div class="panel-header">
+                  <div class="odds-edit-wrap">
+                    <span>勝倍率:</span>
+                    <input type="number" id="bulk-odds-input" class="odds-input" value="2.0" min="1.1" max="99" step="0.1" />
+                    <button id="apply-bulk-odds-btn" class="btn-secondary">全員適用</button>
+                  </div>
+                  <div class="odds-edit-wrap">
+                    <span>負けマイナス倍率:</span>
+                    <input type="number" id="lose-mult-input" class="odds-input" value="2.0" min="0" max="99" step="0.1" />
+                    <span>倍</span>
+                  </div>
+                  <button id="edit-names-btn" class="btn-secondary">馬名を一括編集</button>
+                </div>
+                <div id="horse-list" class="horse-list"></div>
+              </div>
+
+              <!-- タブ3: 選手紹介 -->
+              <div id="tab-profiles" class="tab-content">
+                <div id="profile-grid" class="profile-grid"></div>
+              </div>
+
+              <button id="start-race-btn" class="btn-start">
+                START GAME
+              </button>
+            </div>
+          </div>
+
+          <!-- レース中HUD -->
+          <div id="race-hud" class="race-hud hidden">
+            <div class="hud-top">
+              <div class="race-timer">
+                <span class="timer-label">TIME</span>
+                <span id="race-time">00.0s</span>
+              </div>
+              <div class="camera-indicator">
+                <span class="cam-dot"></span>
+                <span id="camera-name">CAM 1: ゲート俯瞰</span>
+              </div>
+              <div class="progress-bar-wrap">
+                <div id="race-progress" class="progress-bar-fill"></div>
+              </div>
+              <button id="abort-race-btn" class="btn-abort">試合終了</button>
+            </div>
+
+            <!-- リアルタイム順位 -->
+            <div id="live-standings" class="live-standings"></div>
+
+            <!-- 画面を覆うスキルカットイン (複数同時発動時は2段スタック) -->
+            <div id="cutin-stack" class="cutin-stack"></div>
+
+            <!-- 右下: LIVE実況のみコンパクトに表示 -->
+            <div class="bottom-right-feed">
+              <div id="race-commentary" class="race-commentary">
+                <span class="live-badge">LIVE</span>
+                <span id="commentary-text">各馬ゲートイン完了、まもなく発走です。</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ゴール・結果オーバーレイ -->
+          <div id="result-overlay" class="result-overlay hidden">
+            <div class="result-card">
+              <div class="result-header">OFFICIAL RESULT</div>
+              <h2 id="winner-banner">1着: ---</h2>
+              <div class="result-tabs">
+                <button class="result-tab-btn active" data-rtab="rtab-payout">賞金・収支</button>
+                <button class="result-tab-btn" data-rtab="rtab-ranking">レース順位 (1〜12位)</button>
+              </div>
+              <div id="rtab-payout" class="result-tab-content active">
+                <div id="member-results" class="member-results"></div>
+              </div>
+              <div id="rtab-ranking" class="result-tab-content">
+                <div id="result-ranking" class="result-ranking"></div>
+              </div>
+              <div class="result-actions">
+                <button id="copy-gdocs-btn" class="btn-secondary">Googleドキュメント用に表をコピー</button>
+                <button id="next-race-btn" class="btn-primary">設定画面へ戻る</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 馬名編集モーダル -->
+  <div id="name-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>出走馬の名前をカスタマイズ</h3>
+      <p class="modal-desc">7頭の馬名を自由に設定できます。</p>
+      <div id="name-inputs" class="name-inputs"></div>
+      <div class="modal-actions">
+        <button id="cancel-names-btn" class="btn-ghost">キャンセル</button>
+        <button id="save-names-btn" class="btn-primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
